@@ -1,0 +1,142 @@
+<main class="min-h-screen">
+  <div class="mx-auto">
+    <app-page-header
+      breadcrumb="Registrations"
+      title="Registrations"
+      subtitle="Creators who applied to your campaigns. ClapOut reviews every application."
+    />
+
+    <section
+      class="mt-4 rounded-[18.83px] border border-[#ECECEC] bg-[#FFFFFF] p-4"
+      aria-labelledby="brand-registrations-heading"
+    >
+      <h2 id="brand-registrations-heading" class="sr-only">Registration list</h2>
+
+      <div class="flex flex-wrap items-center gap-3" role="group" aria-label="Filter registrations">
+        <label for="brand-registration-search" class="sr-only">Search by creator name</label>
+        <input
+          pInputText
+          id="brand-registration-search"
+          type="search"
+          class="!min-w-0 !flex-1 !rounded-[10px] !border-[#DDDDDD] !bg-[#F4F4F4] sm:!max-w-[320px]"
+          placeholder="Search creators"
+          [ngModel]="search() ?? ''"
+          (ngModelChange)="setFilter('search', $event)"
+        />
+        <p-select
+          class="w-full sm:w-[220px]"
+          placeholder="All campaigns"
+          optionLabel="label"
+          optionValue="value"
+          ariaLabel="Filter by campaign"
+          [options]="campaignOptions()"
+          [showClear]="true"
+          [ngModel]="campaign() ?? null"
+          (ngModelChange)="setFilter('campaign', $event)"
+        />
+        <p-select
+          class="w-full sm:w-[180px]"
+          placeholder="All statuses"
+          optionLabel="label"
+          optionValue="value"
+          ariaLabel="Filter by status"
+          [options]="statusOptions"
+          [showClear]="true"
+          [ngModel]="status() ?? null"
+          (ngModelChange)="setFilter('status', $event)"
+        />
+        <p-button
+          label="Export CSV"
+          size="small"
+          [outlined]="true"
+          styleClass="sm:ml-auto"
+          [disabled]="state() !== 'ready' || !rows().length"
+          (onClick)="exportCsv()"
+        />
+      </div>
+
+      <div class="mt-4">
+        @switch (state()) {
+          @case ('loading') {
+            <div class="flex flex-col gap-2" aria-busy="true" aria-live="polite">
+              <span class="sr-only">Loading registrations</span>
+              @for (row of skeletonRows; track row) {
+                <p-skeleton width="100%" height="2.75rem" borderRadius="0.5rem" />
+              }
+            </div>
+          }
+          @case ('error') {
+            <p-message severity="error" [closable]="false">{{ errorMessage() }}</p-message>
+            <p-button label="Try again" size="small" styleClass="mt-4" (onClick)="retry()" />
+          }
+          @default {
+            @if (!rows().length) {
+              <div class="rounded-lg border border-dashed border-surface-300 p-10 text-center">
+                @if (hasFilters()) {
+                  <h3 class="text-base font-semibold text-surface-950">
+                    No registrations match these filters
+                  </h3>
+                  <p-button
+                    label="Clear filters"
+                    size="small"
+                    [outlined]="true"
+                    styleClass="mt-4"
+                    (onClick)="clearFilters()"
+                  />
+                } @else {
+                  <h3 class="text-base font-semibold text-surface-950">No registrations yet</h3>
+                  <p class="mx-auto mt-2 max-w-md text-surface-600">
+                    Creators appear here as soon as they apply to one of your campaigns.
+                  </p>
+                }
+              </div>
+            } @else {
+              <p-table
+                [value]="rows()"
+                [paginator]="rows().length > 10"
+                [rows]="10"
+                [tableStyle]="{ 'min-width': '760px' }"
+              >
+                <ng-template #header>
+                  <tr>
+                    <th scope="col">Creator</th>
+                    <th scope="col">Campaign</th>
+                    <th scope="col">Platform</th>
+                    <th scope="col">Status</th>
+                    <th scope="col">Applied</th>
+                  </tr>
+                </ng-template>
+                <ng-template #body let-row>
+                  <tr>
+                    <td>
+                      <span class="block font-medium text-surface-950">{{
+                        row.creator.fullName
+                      }}</span>
+                      <a
+                        [href]="row.accountUrl"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        class="text-xs text-surface-500"
+                        >{{ row.accountUrl }}<span class="sr-only"> (opens in a new tab)</span></a
+                      >
+                    </td>
+                    <td>{{ row.campaign.title }}</td>
+                    <td>{{ platformLabel(row.platform) }}</td>
+                    <td>
+                      <p-tag
+                        [value]="statusLabel(row.status)"
+                        [severity]="statusTone(row.status)"
+                        [rounded]="true"
+                      />
+                    </td>
+                    <td class="tabular-nums">{{ formatDate(row.createdAt) }}</td>
+                  </tr>
+                </ng-template>
+              </p-table>
+            }
+          }
+        }
+      </div>
+    </section>
+  </div>
+</main>

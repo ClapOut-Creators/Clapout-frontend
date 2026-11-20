@@ -37,6 +37,8 @@ export class AuthService {
   readonly isSignedIn = computed(() => this.tokens.token() !== null && this.currentUser() !== null);
   /** Drives the admin guard and the role-aware side nav. */
   readonly isAdmin = computed(() => this.isSignedIn() && this.currentUser()?.role === 'ADMIN');
+  /** A brand representative: drives the brand guard and the brand side nav. */
+  readonly isBrand = computed(() => this.isSignedIn() && this.currentUser()?.role === 'BRAND');
   /** The signed-in user has opened the verification link we emailed them. */
   readonly emailVerified = computed(() => !!this.currentUser()?.emailVerifiedAt);
   /**

@@ -82,7 +82,13 @@ export class SignIn {
         ? `${ONBOARDING_PATH}?returnUrl=${encodeURIComponent(returnUrl)}`
         : ONBOARDING_PATH;
     }
-    return returnUrl || (this.auth.isAdmin() ? '/admin/dashboard' : '/creator/dashboard');
+    if (returnUrl) {
+      return returnUrl;
+    }
+    if (this.auth.isAdmin()) {
+      return '/admin/dashboard';
+    }
+    return this.auth.isBrand() ? '/brand/dashboard' : '/creator/dashboard';
   }
 
   protected readonly submitted = signal(false);

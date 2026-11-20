@@ -30,6 +30,13 @@ export const routes: Routes = [
     title: 'Set up your brand - ClapOut',
   },
   {
+    // Listed after the public onboarding link so `brand/onboard/:token` never
+    // reaches the guarded portal routes.
+    path: 'brand',
+    loadChildren: () =>
+      import('./features/brand/brand.routes').then((module) => module.BRAND_ROUTES),
+  },
+  {
     path: 'terms',
     loadComponent: () => import('./features/legal/legal-page').then((m) => m.LegalPage),
     data: { title: 'Terms of Service', kind: 'terms' },

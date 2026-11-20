@@ -1,7 +1,12 @@
 /** Authenticated principal contract (`POST /auth/*`, `GET /me`). */
 
-/** Sign-up always creates a CREATOR; admins are seeded server side. */
-export type UserRole = 'CREATOR' | 'ADMIN';
+/**
+ * Sign-up always creates a CREATOR; admins are seeded server side.
+ *
+ * BRAND is a proposed role (MOCKED): a brand representative's login into the
+ * read-only brand portal at `/brand/*`. The backend does not issue it yet.
+ */
+export type UserRole = 'CREATOR' | 'ADMIN' | 'BRAND';
 
 export type PayoutMethod = 'MTN_MOMO' | 'TELECEL_CASH' | 'AT_MONEY';
 
@@ -35,6 +40,12 @@ export interface Me {
    * onboarding flow starts with a "verify your email" step.
    */
   emailVerifiedAt: string | null;
+  /**
+   * Proposed (MOCKED): the brand a BRAND user represents. The API must scope
+   * every `/brand/*` response to this brand server side; the client never
+   * sends it as a filter. Absent for creators and admins.
+   */
+  brandId?: string | null;
   createdAt: string;
 }
 

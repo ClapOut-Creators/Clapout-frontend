@@ -32,6 +32,7 @@ function signedInDouble() {
     user: user.asReadonly(),
     isSignedIn: computed(() => user() !== null),
     isAdmin: computed(() => user()?.role === 'ADMIN'),
+    isBrand: computed(() => user()?.role === 'BRAND'),
     signOut: vi.fn(() => user.set(null)),
   };
 }

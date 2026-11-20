@@ -55,6 +55,18 @@ const ADMIN_LINKS: NavLink[] = [
   { label: 'Campaigns', path: '/admin/campaigns', exact: false, icon: 'clipboard' },
   { label: 'Registrations', path: '/admin/registrations', exact: false, icon: 'compass' },
   { label: 'Submissions', path: '/admin/submissions', exact: false, icon: 'video' },
+  { label: 'Inquiries', path: '/admin/inquiries', exact: false, icon: 'inbox' },
+];
+
+/**
+ * The brand portal is read only and scoped to one brand: no Brands directory,
+ * no Inquiries. Glyphs match the admin rail so both read as one build.
+ */
+const BRAND_LINKS: NavLink[] = [
+  { label: 'Dashboard', path: '/brand/dashboard', exact: false, icon: 'home' },
+  { label: 'Campaigns', path: '/brand/campaigns', exact: false, icon: 'clipboard' },
+  { label: 'Registrations', path: '/brand/registrations', exact: false, icon: 'compass' },
+  { label: 'Submissions', path: '/brand/submissions', exact: false, icon: 'video' },
 ];
 
 /**
@@ -89,17 +101,36 @@ export class SideNav {
   protected readonly user = this.auth.user;
   protected readonly isSignedIn = this.auth.isSignedIn;
   protected readonly isAdmin = this.auth.isAdmin;
+  protected readonly isBrand = this.auth.isBrand;
+  /** Admins and brands both have a home dashboard the logo links to. */
+  protected readonly hasHomeDashboard = computed(() => this.isAdmin() || this.isBrand());
+  protected readonly roleLabel = computed(() => {
+    if (this.isAdmin()) {
+      return 'Admin';
+    }
+    return this.isBrand() ? 'Brand' : 'Creator';
+  });
   protected readonly drawerOpen = signal(false);
   protected readonly userMenuOpen = signal(false);
 
-  protected readonly links = computed(() => (this.isAdmin() ? ADMIN_LINKS : CREATOR_LINKS));
-  /** The phone tab bar is a clipper affordance; admins keep the drawer only. */
-  protected readonly showMobileTabBar = computed(() => this.isSignedIn() && !this.isAdmin());
-  protected readonly mobileTabs = CREATOR_MOBILE_TABS;
-  /** Admins land in their own section rather than public discovery. */
-  protected readonly homeLink = computed(() =>
-    this.isAdmin() ? '/admin/dashboard' : '/campaigns',
+  protected readonly links = computed(() => {
+    if (this.isAdmin()) {
+      return ADMIN_LINKS;
+    }
+    return this.isBrand() ? BRAND_LINKS : CREATOR_LINKS;
+  });
+  /** The phone tab bar is a clipper affordance; admins and brands keep the drawer only. */
+  protected readonly showMobileTabBar = computed(
+    () => this.isSignedIn() && !this.hasHomeDashboard(),
   );
+  protected readonly mobileTabs = CREATOR_MOBILE_TABS;
+  /** Admins and brands land in their own section rather than public discovery. */
+  protected readonly homeLink = computed(() => {
+    if (this.isAdmin()) {
+      return '/admin/dashboard';
+    }
+    return this.isBrand() ? '/brand/dashboard' : '/campaigns';
+  });
 
   protected closeDrawer(): void {
     this.drawerOpen.set(false);

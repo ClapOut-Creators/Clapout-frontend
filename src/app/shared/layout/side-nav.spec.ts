@@ -14,6 +14,7 @@ function authDouble(user: Me | null) {
     user: currentUser.asReadonly(),
     isSignedIn: computed(() => currentUser() !== null),
     isAdmin: computed(() => currentUser()?.role === 'ADMIN'),
+    isBrand: computed(() => currentUser()?.role === 'BRAND'),
     signOut: vi.fn(() => currentUser.set(null)),
   };
 }
@@ -38,6 +39,15 @@ const creatorUser: Me = {
   email: 'creator@clapout.test',
   fullName: 'Cara Creator',
   role: 'CREATOR',
+};
+
+const brandUser: Me = {
+  ...adminUser,
+  id: 'brand-1',
+  email: 'brand@clapout.test',
+  fullName: 'Bea Brand',
+  role: 'BRAND',
+  brandId: 'brand-mock-ewale',
 };
 
 describe('SideNav', () => {
@@ -90,6 +100,30 @@ describe('SideNav', () => {
       '/campaigns',
       '/creator/submissions',
     ]);
+  });
+
+  it('gives a brand only its four portal destinations and no clipper tab bar', async () => {
+    const { element } = await render(brandUser);
+
+    const links = Array.from(element.querySelectorAll('.co-shell-rail nav a'));
+    expect(links.map((link) => link.getAttribute('aria-label'))).toEqual([
+      'Dashboard',
+      'Campaigns',
+      'Registrations',
+      'Submissions',
+    ]);
+    expect(links.map((link) => link.getAttribute('href'))).toEqual([
+      '/brand/dashboard',
+      '/brand/campaigns',
+      '/brand/registrations',
+      '/brand/submissions',
+    ]);
+    expect(element.querySelector('a[aria-label="Brands"]')).toBeNull();
+    expect(element.querySelector('a[aria-label="Inquiries"]')).toBeNull();
+    expect(element.querySelector('.co-mobile-tabbar')).toBeNull();
+    expect(element.querySelector('a[aria-label="ClapOut home"]')?.getAttribute('href')).toBe(
+      '/brand/dashboard',
+    );
   });
 
   it('gives a clipper a labelled three-tab bar and a name chip with its own account menu', async () => {

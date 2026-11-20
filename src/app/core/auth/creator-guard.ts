@@ -4,7 +4,8 @@ import { AuthService } from './auth-service';
 
 /**
  * Creator-only routes. Anonymous visitors are sent to sign-in with a
- * `returnUrl` so they land back on the page they asked for.
+ * `returnUrl` so they land back on the page they asked for. Brand
+ * representatives have their own portal and get `/forbidden` here.
  */
 export const creatorGuard: CanActivateFn = async (_route, state) => {
   const auth = inject(AuthService);
@@ -13,7 +14,7 @@ export const creatorGuard: CanActivateFn = async (_route, state) => {
   await auth.whenSessionReady();
 
   if (auth.isSignedIn()) {
-    return true;
+    return !auth.isBrand() || router.createUrlTree(['/forbidden']);
   }
 
   return router.createUrlTree(['/auth/sign-in'], {

@@ -658,33 +658,65 @@ browser-local ISO datetimes (`YYYY-MM-DDTHH:mm:ss`) instead of date-only strings
 Reason: Code and automated gates passed, but the signed-in campaign wizard still needs a manual
 desktop/tablet/mobile and AXE pass against an admin session.
 
-## Dashboard trim from brand feedback (2026-10-22)
+## Brand portal, and the admin dashboard trim reverted (2026-11-20)
 
 ### Outcome
 
-The client's markup of `/admin/dashboard` is applied. There is no BRAND role, so the
-changes land on the admin dashboard and admin nav.
+The 2026-10-22 "dashboard trim" applied the client's markup to `/admin/dashboard`. That
+feedback was for the **brand** dashboard, so it is reverted and rebuilt as a brand portal.
 
-- Stat row is now four cards: **Total revenue** (first, no trend chip), Published
-  campaigns, New registrations (7d), Total creators. "Awaiting review" and "Total
-  brands" are gone.
-- "Need Attention" panel removed; Registration activity spans the full width.
-- Inquiries removed from the admin nav. `/admin/inquiries` still resolves. Brands
-  stays in the nav because campaign creation needs a brand.
+- `/admin/dashboard` and the admin nav are back to their pre-trim state: five stat cards
+  (with Awaiting review and Total brands), the Need Attention panel, and Inquiries in the nav.
+- New read-only brand portal at `/brand/*`, guarded by `brandGuard` (anonymous → sign-in
+  with `returnUrl`, any other role → `/forbidden`):
 
-### Contract notes
+| Route                    | Page                                                                                                                                                                                                                    |
+| ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/brand/dashboard`       | **Total revenue** first, then Published campaigns, New registrations (7d), Total creators. Registration activity at full width. Recent campaigns. No Awaiting review, Total brands, Need Attention, or Create campaign. |
+| `/brand/campaigns`       | The brand's campaigns, `?status=` tabs (All/Upcoming/Active/Closed). Reuses `CampaignCompactCard` with `routerLinkBase="/brand/campaigns"`.                                                                             |
+| `/brand/campaigns/:slug` | Read-only detail: counts, budget, dates, platforms, requirements. A slug that is missing or belongs to another brand shows the same not-found state.                                                                    |
+| `/brand/registrations`   | Read-only `p-table`, `?campaign=&status=&search=`, CSV export. No status control and no creator contact or payout fields.                                                                                               |
+| `/brand/submissions`     | Read-only `p-table`, same filters, verified views, CSV export. No review or payout controls.                                                                                                                            |
 
-- `GET /admin/stats` has no revenue field. Total revenue is summed client side from
-  `budgetSpent` across `GET /admin/campaigns`, and shows `—` when campaigns mix
-  currencies. Swap in a server `totalRevenue` once the API provides one.
-- `awaitingReview` / `totalBrands` stay in `AdminStats`; the API still sends them.
+- Brand nav: Dashboard, Campaigns, Registrations, Submissions. No Brands, no Inquiries.
+  Brands get the drawer on phones, not the clipper tab bar.
+- `creatorGuard` now sends BRAND users to `/forbidden`. Sign-in lands BRAND users on
+  `/brand/dashboard`.
+- The public onboarding link `brand/onboard/:token` is unchanged and still guard-free.
+
+### API status: MOCKED
+
+The backend has no BRAND role and no `/brand/*` endpoints, so `BrandPortalRepository`
+resolves to `MockBrandPortalRepository` while `useMockAdapters` is true (the current
+default). `HttpBrandPortalRepository` targets this **proposed** contract. Every call
+uses Bearer auth with role BRAND, `{ data }` envelopes, and is scoped server side to
+`me.brandId`. The client never sends a brand ID.
+
+| Endpoint                                              | Returns                                                                |
+| ----------------------------------------------------- | ---------------------------------------------------------------------- |
+| `GET /brand/stats`                                    | `BrandPortalStats` (`totalRevenue` is per currency: `CurrencyTotal[]`) |
+| `GET /brand/campaigns`                                | `PublicCampaign[]`, own brand, no DRAFT                                |
+| `GET /brand/campaigns/:slug`                          | `PublicCampaign`; 404 when missing or another brand's                  |
+| `GET /brand/registrations?campaignSlug&status&search` | `BrandRegistration[]`: creator id + name only                          |
+| `GET /brand/submissions?campaignSlug&status&search`   | `BrandSubmission[]`: no payout or screenshot                           |
+
+Backend work needed before brand logins exist:
+
+1. Add `BRAND` to the user role enum and `brandId` to `GET /me`.
+2. Turn the brand invite into a brand user account (today the invite creates a Brand only).
+3. Implement the endpoints above with server-side scoping, and 403 for non-BRAND roles.
+4. Define "Total revenue" (the mock uses budget spent across the brand's campaigns).
+
+Note: every other repository calls HTTP regardless of `useMockAdapters`. Flipping that
+flag to false is what moves the brand portal onto the HTTP adapter.
 
 ### Verification
 
-| Check                  | Result                                                                                                 |
-| ---------------------- | ------------------------------------------------------------------------------------------------------ |
-| `npm run lint`         | PASS                                                                                                   |
-| `npm run format:check` | Changed files clean; `app.ts` and `admin-campaign-detail.html` were already failing before this change |
-| `npm run test:unit`    | PASS on Node `v24.18.0`: 31 files, 262 tests                                                           |
-| `npm run build`        | PASS with initial-bundle budget warning (1.01 MB vs 1.00 MB)                                           |
-| Signed-in visual pass  | NOT RUN                                                                                                |
+| Check                     | Result                                                                                                 |
+| ------------------------- | ------------------------------------------------------------------------------------------------------ |
+| `npm run lint`            | PASS                                                                                                   |
+| `npm run format:check`    | Changed files clean; `app.ts` and `admin-campaign-detail.html` were already failing before this change |
+| `npm run test:unit`       | PASS on Node `v24.18.0`: 34 files, 280 tests                                                           |
+| `npm run build`           | PASS with the existing initial-bundle budget warning (1.01 MB vs 1.00 MB)                              |
+| Angular defaults check    | PASS (via `grep`; `rg` is not installed here)                                                          |
+| Signed-in visual/AXE pass | NOT RUN: there is no way to sign in as BRAND until the backend issues the role                         |

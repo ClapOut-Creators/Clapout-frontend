@@ -1,0 +1,86 @@
+<main class="min-h-screen">
+  <div class="mx-auto">
+    <app-page-header
+      breadcrumb="Campaigns"
+      title="Campaigns"
+      subtitle="Follow your campaigns, their budget, and creator activity."
+    />
+
+    <div
+      class="mt-4 flex flex-wrap items-center gap-[7px]"
+      role="group"
+      aria-label="Filter campaigns by status"
+    >
+      @for (tab of statusTabs; track tab.value) {
+        <button
+          type="button"
+          class="flex h-[44px] cursor-pointer items-center rounded-[10px] border-0 px-5 text-[18px] font-medium transition-colors"
+          [class]="tabClass(tab.value)"
+          [attr.aria-pressed]="activeStatus() === tab.value"
+          (click)="setStatus(tab.value)"
+        >
+          {{ tab.label }}
+        </button>
+      }
+    </div>
+
+    <section class="mt-4 rounded-[18.83px] border border-[#ECECEC] bg-[#FFFFFF] p-5">
+      <h2 class="sr-only">Campaigns</h2>
+
+      @switch (state()) {
+        @case ('loading') {
+          <div aria-busy="true" aria-live="polite">
+            <span class="sr-only">Loading your campaigns</span>
+            <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
+              @for (card of skeletonCards; track card) {
+                <p-skeleton width="100%" height="16rem" borderRadius="1rem" />
+              }
+            </div>
+          </div>
+        }
+        @case ('error') {
+          <p-message severity="error" [closable]="false">{{ errorMessage() }}</p-message>
+          <p-button label="Try again" size="small" styleClass="mt-4" (onClick)="load()" />
+        }
+        @default {
+          @if (!campaigns().length) {
+            <div class="rounded-lg border border-dashed border-surface-300 p-10 text-center">
+              <h3 class="text-base font-semibold text-surface-950">No campaigns yet</h3>
+              <p class="mx-auto mt-2 max-w-md text-surface-600">
+                Your campaigns appear here once ClapOut sets them up with you.
+              </p>
+            </div>
+          } @else if (!visibleCampaigns().length) {
+            <div class="rounded-lg border border-dashed border-surface-300 p-10 text-center">
+              <h3 class="text-base font-semibold text-surface-950">
+                No campaigns with this status
+              </h3>
+              <p class="mx-auto mt-2 max-w-md text-surface-600">
+                Pick another status, or show all of your campaigns.
+              </p>
+              <p-button
+                label="Show all"
+                size="small"
+                [outlined]="true"
+                styleClass="mt-4"
+                (onClick)="setStatus('ALL')"
+              />
+            </div>
+          } @else {
+            <ul class="grid list-none grid-cols-1 gap-[12.6px] p-0 sm:grid-cols-2 xl:grid-cols-3">
+              @for (campaign of visibleCampaigns(); track campaign.slug) {
+                <li class="flex">
+                  <app-campaign-compact-card
+                    class="block w-full"
+                    [campaign]="campaign"
+                    routerLinkBase="/brand/campaigns"
+                  />
+                </li>
+              }
+            </ul>
+          }
+        }
+      }
+    </section>
+  </div>
+</main>

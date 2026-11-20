@@ -25,6 +25,7 @@ function authDouble(user: Me | null) {
     user: currentUser.asReadonly(),
     isSignedIn: computed(() => currentUser() !== null),
     isAdmin: computed(() => currentUser()?.role === 'ADMIN'),
+    isBrand: computed(() => currentUser()?.role === 'BRAND'),
   };
 }
 
