@@ -10,6 +10,7 @@ import { ThemeService } from './core/theme/theme-service';
 import { SideNav } from './shared/layout/side-nav';
 import { PublicFooter } from './shared/public/public-footer';
 import { PublicNavbar } from './shared/public/public-navbar';
+import { isBrandPortalUrl } from './core/routing/brand-preview';
 
 @Component({
   imports: [ConfirmDialogModule, PublicFooter, PublicNavbar, RouterOutlet, SideNav, ToastModule],
@@ -37,13 +38,18 @@ export class App {
   protected readonly isAuthRoute = computed(() => {
     const url = this.currentUrl();
     return (
-      url.startsWith('/auth') ||
-      url.startsWith('/brand/onboard') ||
-      url.startsWith(ONBOARDING_PATH)
+      url.startsWith('/auth') || url.startsWith('/brand/onboard') || url.startsWith(ONBOARDING_PATH)
     );
   });
-  /** Side nav is a signed-in (dashboard) affordance. */
-  protected readonly showSideNav = computed(() => !this.isAuthRoute() && this.auth.isSignedIn());
+  /** TEMPORARY: the unguarded brand-portal preview, see `isBrandPortalUrl`. */
+  private readonly isBrandPreview = computed(() => isBrandPortalUrl(this.currentUrl()));
+  /**
+   * Side nav is a signed-in (dashboard) affordance, and also frames the brand
+   * portal preview so it reads as the studio for anyone viewing it.
+   */
+  protected readonly showSideNav = computed(
+    () => !this.isAuthRoute() && (this.auth.isSignedIn() || this.isBrandPreview()),
+  );
   /**
    * Anonymous visitors get the landing site's chrome — floating pill navbar and
    * dark footer — so the public campaign pages read as part of clapoutcreators.com
@@ -51,7 +57,7 @@ export class App {
    * so signed-in users keep the rail.
    */
   protected readonly showPublicChrome = computed(
-    () => !this.isAuthRoute() && !this.auth.isSignedIn(),
+    () => !this.isAuthRoute() && !this.auth.isSignedIn() && !this.isBrandPreview(),
   );
 
   constructor() {

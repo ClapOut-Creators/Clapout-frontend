@@ -55,6 +55,8 @@ function toParams(query: object): HttpParams {
   return params;
 }
 
+// Its own decorator, so DI builds this class and not the base class's factory.
+@Injectable()
 export class HttpBrandPortalRepository extends BrandPortalRepository {
   private readonly http = inject(HttpClient);
   private readonly baseUrl = `${inject(APP_ENVIRONMENT).apiBaseUrl}/brand`;
@@ -105,6 +107,8 @@ function contains(haystack: string, needle: string | undefined): boolean {
 }
 
 /** Seeded data for one brand, filtered the way the proposed API would. */
+// Its own decorator, so DI builds this class and not the base class's factory.
+@Injectable()
 export class MockBrandPortalRepository extends BrandPortalRepository {
   stats(): Promise<BrandPortalStats> {
     return delay(mockBrandStats());

@@ -667,8 +667,9 @@ feedback was for the **brand** dashboard, so it is reverted and rebuilt as a bra
 
 - `/admin/dashboard` and the admin nav are back to their pre-trim state: five stat cards
   (with Awaiting review and Total brands), the Need Attention panel, and Inquiries in the nav.
-- New read-only brand portal at `/brand/*`, guarded by `brandGuard` (anonymous → sign-in
-  with `returnUrl`, any other role → `/forbidden`):
+- New read-only brand portal at `/brand/*`. **Temporarily unguarded preview** (2026-12-02):
+  anyone can open it, it always renders mock data, and it never calls the API. That lets
+  the backend team see what to build. See "Restoring the guard" below.
 
 | Route                    | Page                                                                                                                                                                                                                    |
 | ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -684,11 +685,21 @@ feedback was for the **brand** dashboard, so it is reverted and rebuilt as a bra
   `/brand/dashboard`.
 - The public onboarding link `brand/onboard/:token` is unchanged and still guard-free.
 
+### Restoring the guard (when the API ships)
+
+The preview is deliberately open. To close it:
+
+1. Add `canActivate: [brandGuard]` (`core/auth/brand-guard.ts`, already tested) to each
+   child in `features/brand/brand.routes.ts`.
+2. Remove that file's `providers` override so the root factory picks the adapter.
+3. Delete `core/routing/brand-preview.ts` and its uses in `app.ts` and `side-nav.ts`.
+
 ### API status: MOCKED
 
-The backend has no BRAND role and no `/brand/*` endpoints, so `BrandPortalRepository`
-resolves to `MockBrandPortalRepository` while `useMockAdapters` is true (the current
-default). `HttpBrandPortalRepository` targets this **proposed** contract. Every call
+The backend has no BRAND role and no `/brand/*` endpoints. The brand routes pin
+`BrandPortalRepository` to `MockBrandPortalRepository`. The app itself runs with
+`useMockAdapters: false` (`app.config.ts`), so without that pin the root factory would
+pick `HttpBrandPortalRepository`. That adapter targets this **proposed** contract. Every call
 uses Bearer auth with role BRAND, `{ data }` envelopes, and is scoped server side to
 `me.brandId`. The client never sends a brand ID.
 
@@ -707,16 +718,16 @@ Backend work needed before brand logins exist:
 3. Implement the endpoints above with server-side scoping, and 403 for non-BRAND roles.
 4. Define "Total revenue" (the mock uses budget spent across the brand's campaigns).
 
-Note: every other repository calls HTTP regardless of `useMockAdapters`. Flipping that
-flag to false is what moves the brand portal onto the HTTP adapter.
+Note: both adapters carry their own `@Injectable()`. Without it, DI builds the subclass
+with the base class's root factory, and the preview silently called the live API.
 
 ### Verification
 
-| Check                     | Result                                                                                                 |
-| ------------------------- | ------------------------------------------------------------------------------------------------------ |
-| `npm run lint`            | PASS                                                                                                   |
-| `npm run format:check`    | Changed files clean; `app.ts` and `admin-campaign-detail.html` were already failing before this change |
-| `npm run test:unit`       | PASS on Node `v24.18.0`: 34 files, 280 tests                                                           |
-| `npm run build`           | PASS with the existing initial-bundle budget warning (1.01 MB vs 1.00 MB)                              |
-| Angular defaults check    | PASS (via `grep`; `rg` is not installed here)                                                          |
-| Signed-in visual/AXE pass | NOT RUN: there is no way to sign in as BRAND until the backend issues the role                         |
+| Check                  | Result                                                                                          |
+| ---------------------- | ----------------------------------------------------------------------------------------------- |
+| `npm run lint`         | PASS                                                                                            |
+| `npm run format:check` | Changed files clean; `admin-campaign-detail.html` was already failing before this change        |
+| `npm run test:unit`    | PASS on Node `v24.18.0`: 35 files, 290 tests                                                    |
+| `npm run build`        | PASS with the existing initial-bundle budget warning (1.01 MB vs 1.00 MB)                       |
+| Angular defaults check | PASS (via `grep`; `rg` is not installed here)                                                   |
+| Browser pass (preview) | All five pages render from mock data at desktop width. Dashboard checked at 390px. AXE not run. |

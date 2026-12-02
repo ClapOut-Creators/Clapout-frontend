@@ -6,6 +6,7 @@ import {
   MockBrandPortalRepository,
 } from '../../core/data/brand-portal-repository';
 import { mockBrandRegistrations } from '../../core/data/brand-portal-mock-data';
+import { provideAppConfiguration } from '../../core/config/app-environment';
 import { BrandRegistrations } from './brand-registrations';
 
 function nextTask(): Promise<void> {
@@ -98,5 +99,25 @@ describe('MockBrandPortalRepository', () => {
     expect(stats.totalRevenue).toEqual([{ currency: '₵', amount: 491.53 }]);
     expect(stats.totalCreators).toBe(7);
     expect(stats.registrationActivity).toHaveLength(21);
+  });
+});
+
+describe('brand routes repository', () => {
+  afterEach(() => TestBed.resetTestingModule());
+
+  it('pins the preview to mock data even when the app runs against the live API', async () => {
+    const { BRAND_ROUTES } = await import('./brand.routes');
+    TestBed.configureTestingModule({
+      providers: [
+        provideAppConfiguration({
+          apiBaseUrl: '/api',
+          apiReadiness: 'INTEGRATED',
+          useMockAdapters: false,
+        }),
+        ...(BRAND_ROUTES[0].providers ?? []),
+      ],
+    });
+
+    expect(TestBed.inject(BrandPortalRepository)).toBeInstanceOf(MockBrandPortalRepository);
   });
 });
