@@ -120,4 +120,10 @@ export type CompleteBrandInvitePayload = Omit<BrandInput, 'status'>;
 export interface CompletedBrandInvite {
   brand: { id: string; name: string; slug: string };
   invite: PublicBrandInvite;
+  /**
+   * The brand portal login made for the contact email, which was sent a
+   * "choose a password" link. Null when no login was made: no usable address,
+   * or the address already belongs to another ClapOut account.
+   */
+  account?: { email: string; emailSent: boolean } | null;
 }

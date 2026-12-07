@@ -1,8 +1,10 @@
+import { provideHttpClient } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, withComponentInputBinding } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import {
   BrandPortalRepository,
+  HttpBrandPortalRepository,
   MockBrandPortalRepository,
 } from '../../core/data/brand-portal-repository';
 import { mockBrandRegistrations } from '../../core/data/brand-portal-mock-data';
@@ -105,8 +107,12 @@ describe('MockBrandPortalRepository', () => {
 describe('brand routes repository', () => {
   afterEach(() => TestBed.resetTestingModule());
 
-  it('pins the preview to mock data even when the app runs against the live API', async () => {
+  it('guards every page and lets the app pick the live adapter', async () => {
     const { BRAND_ROUTES } = await import('./brand.routes');
+    const { brandGuard } = await import('../../core/auth/brand-guard');
+    expect(BRAND_ROUTES[0].canActivateChild).toEqual([brandGuard]);
+    expect(BRAND_ROUTES[0].providers).toBeUndefined();
+
     TestBed.configureTestingModule({
       providers: [
         provideAppConfiguration({
@@ -114,10 +120,10 @@ describe('brand routes repository', () => {
           apiReadiness: 'INTEGRATED',
           useMockAdapters: false,
         }),
-        ...(BRAND_ROUTES[0].providers ?? []),
+        provideHttpClient(),
       ],
     });
 
-    expect(TestBed.inject(BrandPortalRepository)).toBeInstanceOf(MockBrandPortalRepository);
+    expect(TestBed.inject(BrandPortalRepository)).toBeInstanceOf(HttpBrandPortalRepository);
   });
 });

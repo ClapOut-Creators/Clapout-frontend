@@ -23,9 +23,9 @@ import {
  * Read-only access to the signed-in brand's own data. There are deliberately
  * no write methods: brands cannot publish, edit, or change review decisions.
  *
- * API status: MOCKED. The backend has no BRAND role or `/brand/*` endpoints
- * yet, so `useMockAdapters` selects {@link MockBrandPortalRepository}. The HTTP
- * adapter targets the proposed contract recorded in HANDOFF.md.
+ * API status: LIVE. `useMockAdapters` picks the adapter like every other
+ * repository; {@link MockBrandPortalRepository} serves seeded data for
+ * mock-mode development and tests.
  */
 @Injectable({
   providedIn: 'root',

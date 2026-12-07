@@ -127,6 +127,8 @@ export class BrandOnboarding {
   /** Why the link is dead, when we know; null keeps the copy generic. */
   protected readonly closedStatus = signal<BrandInviteStatus | null>(null);
   protected readonly savedBrandName = signal('');
+  /** The dashboard login the API made for the contact email, if it made one. */
+  protected readonly account = signal<{ email: string; emailSent: boolean } | null>(null);
 
   protected readonly currentStep = computed(() => BRAND_FORM_STEPS[this.step()]);
   protected readonly progressPercent = computed(() =>
@@ -252,6 +254,7 @@ export class BrandOnboarding {
     try {
       const result = await this.invites.complete(this.token(), form.value());
       this.savedBrandName.set(result.brand.name);
+      this.account.set(result.account ?? null);
       this.invite.set(result.invite);
       form.form.markAsPristine();
       this.state.set('saved');

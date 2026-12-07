@@ -667,9 +667,8 @@ feedback was for the **brand** dashboard, so it is reverted and rebuilt as a bra
 
 - `/admin/dashboard` and the admin nav are back to their pre-trim state: five stat cards
   (with Awaiting review and Total brands), the Need Attention panel, and Inquiries in the nav.
-- New read-only brand portal at `/brand/*`. **Temporarily unguarded preview** (2026-12-02):
-  anyone can open it, it always renders mock data, and it never calls the API. That lets
-  the backend team see what to build. See "Restoring the guard" below.
+- New read-only brand portal at `/brand/*`, behind `brandGuard` and on the live API since
+  2026-12-07 (it was an unguarded mock preview from 2026-12-02 until the backend shipped).
 
 | Route                    | Page                                                                                                                                                                                                                    |
 | ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -685,41 +684,47 @@ feedback was for the **brand** dashboard, so it is reverted and rebuilt as a bra
   `/brand/dashboard`.
 - The public onboarding link `brand/onboard/:token` is unchanged and still guard-free.
 
-### Restoring the guard (when the API ships)
+### API status: LIVE (2026-12-07)
 
-The preview is deliberately open. To close it:
-
-1. Add `canActivate: [brandGuard]` (`core/auth/brand-guard.ts`, already tested) to each
-   child in `features/brand/brand.routes.ts`.
-2. Remove that file's `providers` override so the root factory picks the adapter.
-3. Delete `core/routing/brand-preview.ts` and its uses in `app.ts` and `side-nav.ts`.
-
-### API status: MOCKED
-
-The backend has no BRAND role and no `/brand/*` endpoints. The brand routes pin
-`BrandPortalRepository` to `MockBrandPortalRepository`. The app itself runs with
-`useMockAdapters: false` (`app.config.ts`), so without that pin the root factory would
-pick `HttpBrandPortalRepository`. That adapter targets this **proposed** contract. Every call
-uses Bearer auth with role BRAND, `{ data }` envelopes, and is scoped server side to
-`me.brandId`. The client never sends a brand ID.
+The backend (`feat/brand-portal`) ships the BRAND role, `Me.brandId`, and the `/brand/*`
+endpoints below. Every call uses Bearer auth with role BRAND (401 without a session, 403 for
+any other role), `{ data }` envelopes, and is scoped server side to `me.brandId`. The client
+never sends a brand ID. DRAFT campaigns never appear; another brand's campaign is a 404.
 
 | Endpoint                                              | Returns                                                                |
 | ----------------------------------------------------- | ---------------------------------------------------------------------- |
 | `GET /brand/stats`                                    | `BrandPortalStats` (`totalRevenue` is per currency: `CurrencyTotal[]`) |
-| `GET /brand/campaigns`                                | `PublicCampaign[]`, own brand, no DRAFT                                |
-| `GET /brand/campaigns/:slug`                          | `PublicCampaign`; 404 when missing or another brand's                  |
-| `GET /brand/registrations?campaignSlug&status&search` | `BrandRegistration[]`: creator id + name only                          |
-| `GET /brand/submissions?campaignSlug&status&search`   | `BrandSubmission[]`: no payout or screenshot                           |
+| `GET /brand/campaigns`                                | `PublicCampaign[]`, own brand, no DRAFT, newest first                  |
+| `GET /brand/campaigns/:slug`                          | `PublicCampaign`; 404 when missing, a draft, or another brand's        |
+| `GET /brand/registrations?campaignSlug&status&search` | `BrandRegistration[]`: creator id + name only; search is name only     |
+| `GET /brand/submissions?campaignSlug&status&search`   | `BrandSubmission[]`: no payout or screenshot; search is name or URL    |
 
-Backend work needed before brand logins exist:
+"Total revenue" is budget spent on the brand's non-draft campaigns, per currency (the
+definition the mock used).
 
-1. Add `BRAND` to the user role enum and `brandId` to `GET /me`.
-2. Turn the brand invite into a brand user account (today the invite creates a Brand only).
-3. Implement the endpoints above with server-side scoping, and 403 for non-BRAND roles.
-4. Define "Total revenue" (the mock uses budget spent across the brand's campaigns).
+Preview removed: `brandGuard` runs as `canActivateChild` on the portal, the Mock pin is gone
+(the root factory picks the adapter from `useMockAdapters`), and `core/routing/brand-preview.ts`
+and its uses in `app.ts` and `side-nav.ts` are deleted.
 
-Note: both adapters carry their own `@Injectable()`. Without it, DI builds the subclass
-with the base class's root factory, and the preview silently called the live API.
+### Brand logins
+
+Nobody signs up as a brand. A login is a role BRAND user tied to one brand, created by:
+
+- **Admin, brand detail page → "Dashboard logins"** (`shared/admin/brand-logins-panel.ts`):
+  list, add (prefilled with the brand contact for the first login), send a new link, remove
+  (with confirmation). Backed by `GET|POST /admin/brands/:id/users`,
+  `POST /admin/brands/:id/users/:userId/send-link`, `DELETE /admin/brands/:id/users/:userId`.
+  `409 EMAIL_TAKEN` when any account owns the address (a creator is never converted).
+- **A completed brand invite**, for its contact email. The complete response gains
+  `account: { email, emailSent } | null`, and the onboarding success screen says where the
+  dashboard link went.
+
+The rep gets a "choose a password" email: a normal reset token valid for 7 days that lands on
+the existing `/auth/reset-password` page; "Forgot password" works for them afterwards. Sign-in
+lands BRAND users on `/brand/dashboard`.
+
+Other role fixes: `/forbidden` now links to the user's own home (it said "for admins"), and
+the public campaign list/detail treat a brand user like an admin (no studio card, no Register).
 
 ### Verification
 
@@ -731,3 +736,8 @@ with the base class's root factory, and the preview silently called the live API
 | `npm run build`        | PASS with the existing initial-bundle budget warning (1.01 MB vs 1.00 MB)                       |
 | Angular defaults check | PASS (via `grep`; `rg` is not installed here)                                                   |
 | Browser pass (preview) | All five pages render from mock data at desktop width. Dashboard checked at 390px. AXE not run. |
+
+Brand portal go-live (2026-12-07): `npm run lint` PASS; `npm run test:unit` PASS, 35 files,
+289 tests (brand-preview specs removed, `brand-logins-panel.spec.ts` added); `npm run build`
+PASS with the same initial-bundle budget warning. Browser and AXE pass against a live BRAND
+session still to do.

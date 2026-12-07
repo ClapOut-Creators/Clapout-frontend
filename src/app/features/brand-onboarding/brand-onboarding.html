@@ -95,6 +95,26 @@
       @if (savedBrandName(); as name) {
         <p class="mt-3 text-center text-[16px] text-[#7B7B7B]">{{ name }} is now on ClapOut.</p>
       }
+      @if (account(); as account) {
+        <div
+          class="mt-6 w-full max-w-md rounded-xl border border-[#ECECEC] bg-[#FAFAFA] p-4 text-center"
+        >
+          <p class="text-[16px] font-medium text-[#171A1C]">Your brand dashboard</p>
+          @if (account.emailSent) {
+            <p class="mt-1 text-sm text-surface-600">
+              We sent a link to <span class="font-medium">{{ account.email }}</span> to choose a
+              password. Use it within 7 days to follow your campaigns, registrations and
+              submissions.
+            </p>
+          } @else {
+            <p class="mt-1 text-sm text-surface-600">
+              A dashboard login was created for
+              <span class="font-medium">{{ account.email }}</span
+              >, but we could not email the link. The ClapOut team will send it to you.
+            </p>
+          }
+        </div>
+      }
       <p class="mt-6 text-center text-sm text-surface-600">
         Anything to add? Write to
         <a [href]="contactHref" class="font-medium text-primary underline underline-offset-2">{{

@@ -17,7 +17,14 @@ import {
   CampaignDraftInput,
   PartnershipInquiry,
 } from '../models/admin';
-import { Brand, BrandDetail, BrandInput } from '../models/brand';
+import {
+  AdminBrandUser,
+  Brand,
+  BrandAccessLinkResult,
+  BrandDetail,
+  BrandInput,
+  CreateBrandUserInput,
+} from '../models/brand';
 import {
   BrandInvite,
   BrandInviteEmailWarning,
@@ -28,6 +35,23 @@ import {
 import { PublicCampaign } from '../models/campaign';
 import { RegistrationStatus } from '../models/registration';
 import { SubmissionViewCheck, SubmissionViewCheckInput } from '../models/submission';
+
+/** The access-link endpoints put the link outcome beside the `data` envelope. */
+interface AccessLinkResponse {
+  data: AdminBrandUser;
+  emailSent: boolean;
+  linkExpiresAt: string;
+  emailError?: string;
+}
+
+function toAccessLinkResult(response: AccessLinkResponse): BrandAccessLinkResult {
+  return {
+    user: response.data,
+    emailSent: response.emailSent,
+    linkExpiresAt: response.linkExpiresAt,
+    ...(response.emailError ? { emailError: response.emailError } : {}),
+  };
+}
 
 /**
  * Typed HTTP access to `/admin/*`. Every call requires a session whose user has
@@ -273,6 +297,68 @@ export class AdminRepository {
     } catch (error) {
       throw toApiError(error);
     }
+  }
+
+  // ---------------------------------------------------- brand portal logins
+
+  /** `GET /admin/brands/:id/users` — the brand's portal logins, oldest first. */
+  async brandUsers(brandId: string): Promise<AdminBrandUser[]> {
+    try {
+      const response = await firstValueFrom(
+        this.http.get<{ data: AdminBrandUser[] }>(this.brandUsersUrl(brandId)),
+      );
+      return response.data ?? [];
+    } catch (error) {
+      throw toApiError(error);
+    }
+  }
+
+  /**
+   * `POST /admin/brands/:id/users` — creates the login and emails the rep a
+   * "choose a password" link. `409 EMAIL_TAKEN` when any account has the address.
+   */
+  async createBrandUser(
+    brandId: string,
+    input: CreateBrandUserInput,
+  ): Promise<BrandAccessLinkResult> {
+    try {
+      const response = await firstValueFrom(
+        this.http.post<AccessLinkResponse>(this.brandUsersUrl(brandId), input),
+      );
+      return toAccessLinkResult(response);
+    } catch (error) {
+      throw toApiError(error);
+    }
+  }
+
+  /** `POST /admin/brands/:id/users/:userId/send-link` — a fresh link; the old one stops working. */
+  async sendBrandUserLink(brandId: string, userId: string): Promise<BrandAccessLinkResult> {
+    try {
+      const response = await firstValueFrom(
+        this.http.post<AccessLinkResponse>(
+          `${this.brandUsersUrl(brandId)}/${encodeURIComponent(userId)}/send-link`,
+          {},
+        ),
+      );
+      return toAccessLinkResult(response);
+    } catch (error) {
+      throw toApiError(error);
+    }
+  }
+
+  /** `DELETE /admin/brands/:id/users/:userId` — revokes the login. */
+  async deleteBrandUser(brandId: string, userId: string): Promise<void> {
+    try {
+      await firstValueFrom(
+        this.http.delete<void>(`${this.brandUsersUrl(brandId)}/${encodeURIComponent(userId)}`),
+      );
+    } catch (error) {
+      throw toApiError(error);
+    }
+  }
+
+  private brandUsersUrl(brandId: string): string {
+    return `${this.baseUrl}/brands/${encodeURIComponent(brandId)}/users`;
   }
 
   // --------------------------------------------------------- brand invites

@@ -1,8 +1,6 @@
 import { NgTemplateOutlet } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
-import { NavigationEnd, Router, RouterLink, RouterLinkActive } from '@angular/router';
-import { filter, map } from 'rxjs';
+import { Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { Compass } from '@primeicons/angular/compass';
 import { Home } from '@primeicons/angular/home';
 import { Inbox } from '@primeicons/angular/inbox';
@@ -12,7 +10,6 @@ import { ButtonModule } from 'primeng/button';
 import { DrawerModule } from 'primeng/drawer';
 import { TooltipModule } from 'primeng/tooltip';
 import { AuthService } from '../../core/auth/auth-service';
-import { isBrandPortalUrl } from '../../core/routing/brand-preview';
 import { ClipperAvatar } from '../creator/clipper-avatar';
 import { SolarIcon } from '../icons/solar-icon';
 
@@ -105,22 +102,8 @@ export class SideNav {
   protected readonly isSignedIn = this.auth.isSignedIn;
   protected readonly isAdmin = this.auth.isAdmin;
   protected readonly isBrand = this.auth.isBrand;
-  /**
-   * TEMPORARY: on the unguarded brand-portal preview the brand links show
-   * whoever is viewing, signed in or not. See `isBrandPortalUrl`.
-   */
-  private readonly currentUrl = toSignal(
-    this.router.events.pipe(
-      filter((event): event is NavigationEnd => event instanceof NavigationEnd),
-      map((event) => event.urlAfterRedirects),
-    ),
-    { initialValue: this.router.url },
-  );
-  private readonly onBrandPortal = computed(
-    () => this.isBrand() || isBrandPortalUrl(this.currentUrl()),
-  );
   /** Admins and brands both have a home dashboard the logo links to. */
-  protected readonly hasHomeDashboard = computed(() => this.isAdmin() || this.onBrandPortal());
+  protected readonly hasHomeDashboard = computed(() => this.isAdmin() || this.isBrand());
   protected readonly roleLabel = computed(() => {
     if (this.isAdmin()) {
       return 'Admin';
@@ -131,7 +114,7 @@ export class SideNav {
   protected readonly userMenuOpen = signal(false);
 
   protected readonly links = computed(() => {
-    if (this.onBrandPortal()) {
+    if (this.isBrand()) {
       return BRAND_LINKS;
     }
     return this.isAdmin() ? ADMIN_LINKS : CREATOR_LINKS;
@@ -143,7 +126,7 @@ export class SideNav {
   protected readonly mobileTabs = CREATOR_MOBILE_TABS;
   /** Admins and brands land in their own section rather than public discovery. */
   protected readonly homeLink = computed(() => {
-    if (this.onBrandPortal()) {
+    if (this.isBrand()) {
       return '/brand/dashboard';
     }
     return this.isAdmin() ? '/admin/dashboard' : '/campaigns';

@@ -66,7 +66,9 @@ const PLATFORM_FILTERS: readonly CampaignPlatform[] = [
 export class CampaignList {
   private readonly auth = inject(AuthService);
   /** A signed-in clipper sees this list inside the studio shell, with its breadcrumb. */
-  protected readonly isStudio = computed(() => this.auth.isSignedIn() && !this.auth.isAdmin());
+  protected readonly isStudio = computed(
+    () => this.auth.isSignedIn() && !this.auth.isAdmin() && !this.auth.isBrand(),
+  );
   protected readonly crumbs: Crumb[] = [DASHBOARD_CRUMB, 'Campaigns'];
   private readonly repository = inject(CampaignsRepository);
 

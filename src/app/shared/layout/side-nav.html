@@ -76,7 +76,7 @@
       <app-solar-icon name="settings" [size]="18" />
     </button>
 
-    <!-- Hidden on the anonymous brand-portal preview: there is no account to show. -->
+    <!-- The shell only renders for a session; the guard keeps the template null-safe. -->
     @if (isSignedIn()) {
       <button
         type="button"

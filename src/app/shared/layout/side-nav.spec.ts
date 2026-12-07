@@ -127,22 +127,6 @@ describe('SideNav', () => {
     );
   });
 
-  it('frames the brand portal preview for an anonymous visitor, without an account menu', async () => {
-    const { element, fixture } = await render(null);
-    await TestBed.inject(Router).navigateByUrl('/brand/dashboard');
-    fixture.detectChanges();
-
-    const links = Array.from(element.querySelectorAll('.co-shell-rail nav a'));
-    expect(links.map((link) => link.getAttribute('href'))).toEqual([
-      '/brand/dashboard',
-      '/brand/campaigns',
-      '/brand/registrations',
-      '/brand/submissions',
-    ]);
-    expect(element.querySelector('.co-shell-rail button[aria-haspopup="menu"]')).toBeNull();
-    expect(element.querySelector('.co-mobile-tabbar')).toBeNull();
-  });
-
   it('gives a clipper a labelled three-tab bar and a name chip with its own account menu', async () => {
     const { auth, element, fixture } = await render(creatorUser);
 

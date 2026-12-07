@@ -12,6 +12,7 @@ import { AuthService } from '../../core/auth/auth-service';
 import { AdminRepository } from '../../core/data/admin-repository';
 import { BrandDetail, BrandStatus } from '../../core/models/brand';
 import { NOT_ANNOUNCED } from '../../core/util/campaign-format';
+import { BrandLoginsPanel } from '../../shared/admin/brand-logins-panel';
 import { BrandLogoTile } from '../../shared/admin/brand-logo-tile';
 import { CampaignCompactCard } from '../../shared/admin/campaign-compact-card';
 import { ClippersTable } from '../../shared/admin/clippers-table';
@@ -43,6 +44,7 @@ const DEFAULT_CURRENCY = '₵';
  */
 @Component({
   imports: [
+    BrandLoginsPanel,
     BrandLogoTile,
     ButtonModule,
     CampaignCompactCard,
