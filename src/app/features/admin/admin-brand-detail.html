@@ -179,6 +179,13 @@
             </dl>
           </section>
 
+          <app-brand-logins-panel
+            [brandId]="brand.id"
+            [brandName]="brand.name"
+            [contactEmail]="brand.contactEmail ?? null"
+            [contactName]="brand.contactName ?? null"
+          />
+
           <section
             class="mt-3 rounded-[18.83px] border border-[#ECECEC] bg-[#FFFFFF] p-4"
             aria-labelledby="admin-brand-campaigns-heading"

@@ -1,0 +1,179 @@
+<section
+  class="mt-3 rounded-[18.83px] border border-[#ECECEC] bg-[#FFFFFF] p-4"
+  aria-labelledby="admin-brand-logins-heading"
+>
+  <div class="flex flex-wrap items-start justify-between gap-3">
+    <div>
+      <h2 id="admin-brand-logins-heading" class="text-[22px] font-bold text-[#171A1C]">
+        Dashboard logins
+      </h2>
+      <p class="mt-1 max-w-2xl text-sm text-[#7B7B7B]">
+        People who can sign in to {{ brandName() }}'s read-only dashboard to follow its campaigns,
+        registrations and submissions. They never see creator contact or payout details.
+      </p>
+    </div>
+    @if (state() === 'ready' && !formOpen()) {
+      <p-button
+        label="Add login"
+        [outlined]="true"
+        styleClass="!rounded-xl !border-primary !px-5 !py-2.5 !text-sm !text-primary !shadow-none"
+        (onClick)="openForm()"
+      />
+    }
+  </div>
+
+  @if (formOpen()) {
+    <form
+      class="mt-4 rounded-xl border border-[#ECECEC] bg-[#FAFAFA] p-4"
+      [formGroup]="form"
+      (ngSubmit)="create()"
+      aria-labelledby="admin-brand-login-form-heading"
+      novalidate
+    >
+      <h3 id="admin-brand-login-form-heading" class="text-base font-semibold text-surface-950">
+        Add a login
+      </h3>
+      <p class="mt-1 text-sm text-surface-600">
+        We email this address a link to choose a password. The link works for 7 days.
+      </p>
+      <div class="mt-4 grid gap-4 sm:grid-cols-2">
+        <div class="flex flex-col gap-1.5">
+          <label for="admin-brand-login-email" class="text-sm font-medium text-[#333333]"
+            >Email</label
+          >
+          <input
+            pInputText
+            id="admin-brand-login-email"
+            type="email"
+            autocomplete="off"
+            formControlName="email"
+            [attr.aria-invalid]="emailInvalid()"
+            [attr.aria-describedby]="emailInvalid() ? 'admin-brand-login-email-error' : null"
+          />
+          @if (emailInvalid()) {
+            <small id="admin-brand-login-email-error" class="text-red-600">
+              Enter a valid email address, for example name&#64;brand.com
+            </small>
+          }
+        </div>
+        <div class="flex flex-col gap-1.5">
+          <label for="admin-brand-login-name" class="text-sm font-medium text-[#333333]">
+            Name <span class="font-normal text-surface-500">(optional)</span>
+          </label>
+          <input
+            pInputText
+            id="admin-brand-login-name"
+            type="text"
+            autocomplete="off"
+            formControlName="fullName"
+          />
+        </div>
+      </div>
+      @if (formError()) {
+        <p-message severity="error" [closable]="false" styleClass="mt-4">{{
+          formError()
+        }}</p-message>
+      }
+      <div class="mt-4 flex flex-wrap justify-end gap-2">
+        <p-button
+          type="button"
+          label="Cancel"
+          [text]="true"
+          [disabled]="saving()"
+          (onClick)="closeForm()"
+        />
+        <p-button
+          type="submit"
+          label="Create and email link"
+          [loading]="saving()"
+          styleClass="!rounded-lg !bg-primary !border-primary !px-5 !shadow-none"
+        />
+      </div>
+    </form>
+  }
+
+  @switch (state()) {
+    @case ('loading') {
+      <div class="mt-4 flex flex-col gap-2" aria-busy="true" aria-live="polite">
+        <span class="sr-only">Loading dashboard logins</span>
+        @for (row of skeletonRows; track row) {
+          <p-skeleton width="100%" height="3.25rem" />
+        }
+      </div>
+    }
+
+    @case ('error') {
+      <div class="mt-4">
+        <p-message severity="error" [closable]="false">{{ errorMessage() }}</p-message>
+        <p-button label="Try again" size="small" styleClass="mt-4" (onClick)="reload()" />
+      </div>
+    }
+
+    @default {
+      @if (!hasUsers()) {
+        @if (!formOpen()) {
+          <div class="mt-4 rounded-xl border border-dashed border-surface-300 p-8 text-center">
+            <h3 class="text-base font-semibold text-surface-950">No one can sign in yet</h3>
+            <p class="mx-auto mt-2 max-w-md text-surface-600">
+              Add a login and {{ brandName() }} gets an email to set a password for its dashboard.
+            </p>
+            <p-button label="Add login" size="small" styleClass="mt-5" (onClick)="openForm()" />
+          </div>
+        }
+      } @else {
+        <div class="mt-4">
+          <p-table [value]="users()" dataKey="id" [tableStyle]="{ 'min-width': '40rem' }">
+            <ng-template #header>
+              <tr>
+                <th scope="col">Name</th>
+                <th scope="col">Email</th>
+                <th scope="col">Status</th>
+                <th scope="col">Added</th>
+                <th scope="col"><span class="sr-only">Actions</span></th>
+              </tr>
+            </ng-template>
+            <ng-template #body let-user>
+              <tr>
+                <td>{{ user.fullName || '—' }}</td>
+                <td class="break-all">{{ user.email }}</td>
+                <td>
+                  @if (user.activatedAt) {
+                    <p-tag severity="success" value="Active" />
+                  } @else {
+                    <p-tag severity="warn" value="Invited" />
+                  }
+                </td>
+                <td>{{ formatDate(user.createdAt) }}</td>
+                <td>
+                  <div class="flex justify-end gap-1">
+                    <p-button
+                      [label]="user.activatedAt ? 'Send reset link' : 'Send new link'"
+                      size="small"
+                      [text]="true"
+                      [disabled]="isBusy(user.id)"
+                      [ariaLabel]="
+                        (user.activatedAt
+                          ? 'Send a password reset link to '
+                          : 'Send a new link to ') + user.email
+                      "
+                      (onClick)="resend(user)"
+                    />
+                    <p-button
+                      label="Remove"
+                      size="small"
+                      severity="danger"
+                      [text]="true"
+                      [disabled]="isBusy(user.id)"
+                      [ariaLabel]="'Remove the login for ' + user.email"
+                      (onClick)="confirmRemove(user)"
+                    />
+                  </div>
+                </td>
+              </tr>
+            </ng-template>
+          </p-table>
+        </div>
+      }
+    }
+  }
+</section>

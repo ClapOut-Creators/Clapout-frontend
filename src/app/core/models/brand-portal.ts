@@ -4,10 +4,10 @@ import { RegistrationStatus } from './registration';
 import { CurrencyTotal, SubmissionStatus } from './submission';
 
 /**
- * Brand-portal contracts (`/brand/*`). PROPOSED and MOCKED: the backend has no
- * BRAND role or brand endpoints yet. Every call needs a Bearer session whose
- * user has role BRAND, and the API scopes every response to that user's
- * `brandId` server side. The client never sends a brand ID as a filter.
+ * Brand-portal contracts (`/brand/*`). LIVE. Every call needs a Bearer session
+ * whose user has role BRAND (401 without a session, 403 for other roles), and
+ * the API scopes every response to that user's `brandId` server side. The
+ * client never sends a brand ID as a filter. DRAFT campaigns never appear.
  *
  * Creator contact and payout details stay admin only: brand rows carry the
  * creator's display name and the public account they post from, nothing else.

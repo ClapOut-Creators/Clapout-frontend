@@ -3,8 +3,10 @@
 /**
  * Sign-up always creates a CREATOR; admins are seeded server side.
  *
- * BRAND is a proposed role (MOCKED): a brand representative's login into the
- * read-only brand portal at `/brand/*`. The backend does not issue it yet.
+ * BRAND is a brand representative's login into the read-only brand portal at
+ * `/brand/*`. Nobody signs up as one: an admin grants it from the brand's page
+ * (or a completed brand invite makes one for the contact email), and the rep
+ * chooses a password from an emailed link.
  */
 export type UserRole = 'CREATOR' | 'ADMIN' | 'BRAND';
 
@@ -41,9 +43,9 @@ export interface Me {
    */
   emailVerifiedAt: string | null;
   /**
-   * Proposed (MOCKED): the brand a BRAND user represents. The API must scope
-   * every `/brand/*` response to this brand server side; the client never
-   * sends it as a filter. Absent for creators and admins.
+   * The brand a BRAND user represents; null for creators and admins. The API
+   * scopes every `/brand/*` response to this brand server side, and the client
+   * never sends it as a filter.
    */
   brandId?: string | null;
   createdAt: string;

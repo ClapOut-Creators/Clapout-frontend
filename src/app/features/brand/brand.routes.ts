@@ -1,23 +1,18 @@
 import { Routes } from '@angular/router';
-import {
-  BrandPortalRepository,
-  MockBrandPortalRepository,
-} from '../../core/data/brand-portal-repository';
+import { brandGuard } from '../../core/auth/brand-guard';
 
 /**
- * The brand portal. Every page is read only.
- *
- * TEMPORARY PREVIEW: no guard, and the repository is pinned to mock data, so
- * anyone can open these pages to see what the backend needs to serve. Nothing
- * here reaches the API. When `/brand/*` and the BRAND role ship:
- * 1. add `canActivate: [brandGuard]` (`core/auth/brand-guard.ts`) to every child,
- * 2. drop the `providers` override so `useMockAdapters` picks the adapter,
- * 3. remove `isBrandPortalUrl` from the app shell and side nav.
+ * The brand portal. Every page is read only and needs a BRAND session:
+ * anonymous visitors go to sign-in, other roles get `/forbidden`. The guard is
+ * navigation only; the API scopes every `/brand/*` response to the session's
+ * brand. `BrandPortalRepository` comes from its root factory, so the app's
+ * `useMockAdapters` setting picks the HTTP or mock adapter like every other
+ * repository.
  */
 export const BRAND_ROUTES: Routes = [
   {
     path: '',
-    providers: [{ provide: BrandPortalRepository, useClass: MockBrandPortalRepository }],
+    canActivateChild: [brandGuard],
     children: [
       { path: '', pathMatch: 'full', redirectTo: 'dashboard' },
       {

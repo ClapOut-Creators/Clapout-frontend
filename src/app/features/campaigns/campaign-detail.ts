@@ -142,10 +142,13 @@ export class CampaignDetail {
   protected readonly isSignedIn = this.auth.isSignedIn;
 
   /**
-   * Admins keep the public layout they see today; anonymous visitors keep the
-   * public board pixel for pixel. Only a signed-in clipper gets the studio card.
+   * Admins and brand users keep the public layout (neither can register);
+   * anonymous visitors keep the public board pixel for pixel. Only a signed-in
+   * clipper gets the studio card.
    */
-  protected readonly isStudio = computed(() => this.auth.isSignedIn() && !this.auth.isAdmin());
+  protected readonly isStudio = computed(
+    () => this.auth.isSignedIn() && !this.auth.isAdmin() && !this.auth.isBrand(),
+  );
 
   private readonly queryParams = toSignal(this.route.queryParamMap, {
     initialValue: this.route.snapshot.queryParamMap,
